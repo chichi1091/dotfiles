@@ -105,6 +105,12 @@ stow_apply() {
   if [ "$_sa_applied" -eq 0 ]; then
     log_info "stow: 適用対象のファイルがまだありません (パッケージへ設定を追加してください)"
   fi
+  # ~/.ssh を stow が新規作成した場合に緩い権限 (755) になるのを防ぐ
+  if [ -d "$HOME/.ssh" ] && [ "$(stat -f '%Lp' "$HOME/.ssh" 2>/dev/null || stat -c '%a' "$HOME/.ssh")" != "700" ]; then
+    chmod 700 "$HOME/.ssh"
+    # shellcheck disable=SC2088  # メッセージ内の表記のため
+    log_info "~/.ssh の権限を 700 にしました"
+  fi
 }
 
 # stow_remove: 全パッケージのリンクを解除する
