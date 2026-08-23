@@ -32,7 +32,7 @@ log_step "dotfiles bootstrap"
 log_info "リポジトリ: $REPO_DIR"
 
 # --- 1. Homebrew ----------------------------------------------
-log_step "1/6 Homebrew"
+log_step "1/7 Homebrew"
 
 ensure_homebrew() {
   if cmd_exists brew; then
@@ -62,17 +62,27 @@ ensure_homebrew() {
 ensure_homebrew
 
 # --- 2. Brewfile ----------------------------------------------
-log_step "2/6 Brewfile"
+log_step "2/7 Brewfile"
 if [ -f "$REPO_DIR/Brewfile" ]; then
   log_info "brew bundle を実行します"
-  brew bundle --file "$REPO_DIR/Brewfile"
+  # --no-upgrade: 不足分のみ導入する (既存の更新は make update が担う)
+  # GUI アプリは Brewfile.gui (make gui) で任意適用
+  brew bundle --file "$REPO_DIR/Brewfile" --no-upgrade
   log_success "brew bundle 完了"
 else
   log_info "Brewfile がまだありません (スキップ)"
 fi
 
-# --- 3. Oh My Zsh ---------------------------------------------
-log_step "3/6 Oh My Zsh"
+# --- 3. AI CLI フォールバック ---------------------------------
+log_step "3/7 AI CLI フォールバック"
+# brew で導入できなかった AI CLI を公式インストーラで導入する
+# (すべて導入済みなら何もしない / 冪等)
+if ! ai_install_fallbacks; then
+  log_warn "一部の AI CLI が導入できませんでした (ログを確認してください)"
+fi
+
+# --- 4. Oh My Zsh ---------------------------------------------
+log_step "4/7 Oh My Zsh"
 if [ -d "$HOME/.oh-my-zsh" ]; then
   log_success "Oh My Zsh: 導入済み"
 else
@@ -84,7 +94,7 @@ else
 fi
 
 # --- 4. stow ---------------------------------------------------
-log_step "4/6 Stow"
+log_step "5/7 Stow"
 if ! cmd_exists stow; then
   log_info "stow をインストールします"
   brew install stow
@@ -93,11 +103,11 @@ stow_prepare
 stow_apply
 
 # --- 5. 環境変数テンプレート -----------------------------------
-log_step "5/6 環境変数テンプレート"
+log_step "6/7 環境変数テンプレート"
 ensure_env_file
 
 # --- 6. Harness ------------------------------------------------
-log_step "6/6 Harness"
+log_step "7/7 Harness"
 "$SCRIPT_DIR/harness-sync.sh" --apply
 
 # --- 完了 ------------------------------------------------------

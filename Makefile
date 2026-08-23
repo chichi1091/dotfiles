@@ -61,6 +61,10 @@ doctor: ## 環境診断を実行する (--harness-only は scripts/doctor.sh 直
 bootstrap: ## セットアップを実行する (冪等 / brew, stow, harness, doctor)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/bootstrap.sh
 
+.PHONY: gui
+gui: ## GUI アプリを導入する (Brewfile.gui / 任意)
+	@brew bundle --file $(DOTFILES_DIR)/Brewfile.gui
+
 .PHONY: update
 update: ## dotfiles とツールチェーンを更新する
 	@$(SHELL) $(DOTFILES_DIR)/scripts/update.sh

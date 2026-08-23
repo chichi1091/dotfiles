@@ -1,0 +1,19 @@
+# ============================================================
+# Brewfile.gui - GUI アプリ定義 (手書き管理)
+# ============================================================
+# 適用 (任意 / bootstrap には含まない):
+#   make gui
+#   brew bundle --file ./Brewfile.gui
+#
+# bootstrap に含めない理由:
+#   - GUI の導入は好みが分かれるため任意適用とする
+#   - 手動インストール済みのアプリと brew cask が競合しないようにする
+# ============================================================
+
+cask "iterm2"               # ターミナル (設定は stow config/ で管理)
+cask "karabiner-elements"   # キー割り当て (設定は stow config/ で管理)
+cask "visual-studio-code"
+cask "google-chrome"
+cask "jetbrains-toolbox"    # .zprofile が PATH を参照
+cask "docker"
+cask "codexbar"             # Codex メニューバー通知
