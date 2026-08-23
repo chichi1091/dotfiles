@@ -44,3 +44,11 @@ lint: ## shellcheck で静的解析を行う
 		exit 1; \
 	}
 	@shellcheck $(SHELL_SCRIPTS) && echo "lint 合格"
+
+.PHONY: harness
+harness: ## Harness の構成情報を表示する (manifest / 配布対象)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh
+
+.PHONY: doctor
+doctor: ## 環境診断を実行する (現状は Harness のみ、Phase 2 で拡張)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/doctor.sh

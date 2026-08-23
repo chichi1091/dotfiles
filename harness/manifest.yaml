@@ -1,0 +1,85 @@
+# ============================================================
+# Harness Manifest
+# ============================================================
+# harness/ 配下の資産構成と、各ツールへの配布先を定義する。
+#
+# 読み込み元:
+#   - scripts/harness-sync.sh   (グローバルAI設定への配布)
+#   - scripts/harness-export.sh (プロジェクトへの配布)
+#   - scripts/doctor.sh         (診断)
+#
+# 将来拡張:
+#   - adapters へ項目を追加するだけで新ツールアダプタに対応
+#   - sync/export の method 要素で配布方式を切り替え
+#     (import = @import 参照生成 / concat = 全文連結 / copy = コピー)
+#   - セクション追加時は lib/manifest.sh のパーサーを拡張
+# ============================================================
+
+version: 1.0.0
+
+# --- ディレクトリ一覧 ----------------------------------------
+directories:
+  - rules
+  - agents
+  - prompts
+  - workflows
+  - contexts
+  - templates
+
+# --- アダプタ一覧 (dotfiles の stow パッケージ) ---------------
+adapters:
+  - claude
+  - codex
+  - gemini
+  - opencode
+
+# --- Sync 対象 (グローバルAI設定への配布) ---------------------
+# source:  harness/ からの相対パス
+# adapter: 配布先アダプタ (adapters のいずれか)
+# dest:    配布先ファイル/ディレクトリ
+# method:  import / concat / copy
+sync:
+  - source: rules/
+    adapter: claude
+    dest: ~/.claude/CLAUDE.md
+    method: import
+  - source: rules/
+    adapter: codex
+    dest: ~/.codex/AGENTS.md
+    method: concat
+  - source: rules/
+    adapter: gemini
+    dest: ~/.gemini/GEMINI.md
+    method: import
+  - source: rules/
+    adapter: opencode
+    dest: ~/.config/opencode/AGENTS.md
+    method: concat
+  - source: agents/
+    adapter: claude
+    dest: ~/.claude/agents/
+    method: copy
+  - source: workflows/
+    adapter: claude
+    dest: ~/.claude/commands/
+    method: copy
+  - source: workflows/
+    adapter: gemini
+    dest: ~/.gemini/commands/
+    method: copy
+
+# --- Export 対象 (プロジェクトへの配布) -----------------------
+# tool: 配布先ツール (エディタ拡張などアダプタ外を含む)
+export:
+  - source: rules/
+    tool: cursor
+    dest: .cursor/rules/
+  - source: rules/
+    tool: windsurf
+    dest: .windsurf/rules.md
+  - source: rules/
+    tool: roo
+    dest: .roo/rules/
+  - source: templates/AGENTS.md.tmpl
+    tool: agents-md
+    dest: AGENTS.md
