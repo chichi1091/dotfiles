@@ -1,14 +1,16 @@
 # ============================================================
 # markdownlint-cli2 設定
 # ============================================================
-# 対象: README.md, harness 配下の md (Front Matter 付き)
+# 対象: README.md, CHANGELOG.md, harness 配下, docs 配下
 # tests/fixtures, tests/golden は期待値のため検査しない
 # ============================================================
 
 globs:
   - "README.md"
+  - "CHANGELOG.md"
   - "harness/**/*.md"
   - "harness/**/*.tmpl"
+  - "docs/**/*.md"
 
 config:
   # Front Matter 直後の見出しは必須にしない
