@@ -65,10 +65,13 @@ confirm() {
   esac
 }
 
+# バックアップのルートディレクトリ (backup.sh / stow.sh と共有)
+DOTFILES_BACKUP_ROOT="$HOME/dotfiles-backup"
+
 # 1回の実行中は同じバックアップディレクトリを使い回す
 backup_dir() {
   if [ -z "${DOTFILES_BACKUP_DIR:-}" ]; then
-    DOTFILES_BACKUP_DIR="$HOME/dotfiles-backup/$(date '+%Y-%m-%d_%H%M%S')"
+    DOTFILES_BACKUP_DIR="$DOTFILES_BACKUP_ROOT/$(date '+%Y-%m-%d_%H%M%S')"
   fi
   printf '%s\n' "$DOTFILES_BACKUP_DIR"
 }
@@ -92,4 +95,18 @@ backup_file() {
 run_cmd() {
   log_debug "実行: $*"
   "$@"
+}
+
+# ~/.env が無ければ .env.example から生成する (値は空のまま)
+# APIキーはセットアップ時に入力する運用 (リポジトリには値を入れない)
+ensure_env_file() {
+  if [ -f "$HOME/.env" ]; then
+    # shellcheck disable=SC2088  # メッセージ内の表記のため
+    log_info "~/.env は既に存在します"
+    return 0
+  fi
+  cp "$(dotfiles_repo_dir)/.env.example" "$HOME/.env"
+  chmod 600 "$HOME/.env"
+  # shellcheck disable=SC2088  # メッセージ内の表記のため
+  log_success "~/.env を作成しました (.env.example から / APIキーを記入してください)"
 }

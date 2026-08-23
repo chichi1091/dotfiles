@@ -54,5 +54,33 @@ harness-apply: ## Artifacts を各AIへ反映する (生成 + 配置)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --apply
 
 .PHONY: doctor
-doctor: ## 環境診断を実行する (現状は Harness のみ、Phase 2 で拡張)
+doctor: ## 環境診断を実行する (--harness-only は scripts/doctor.sh 直実行)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/doctor.sh
+
+.PHONY: bootstrap
+bootstrap: ## セットアップを実行する (冪等 / brew, stow, harness, doctor)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/bootstrap.sh
+
+.PHONY: update
+update: ## dotfiles とツールチェーンを更新する
+	@$(SHELL) $(DOTFILES_DIR)/scripts/update.sh
+
+.PHONY: backup
+backup: ## 管理対象ファイルをバックアップする
+	@$(SHELL) $(DOTFILES_DIR)/scripts/backup.sh
+
+.PHONY: restore
+restore: ## 最新バックアップから復元する
+	@$(SHELL) $(DOTFILES_DIR)/scripts/backup.sh restore
+
+.PHONY: link
+link: ## stow パッケージを $HOME へリンクする
+	@$(SHELL) $(DOTFILES_DIR)/scripts/link.sh
+
+.PHONY: unlink
+unlink: ## stow パッケージのリンクを解除する
+	@$(SHELL) $(DOTFILES_DIR)/scripts/unlink.sh
+
+.PHONY: ai
+ai: ## AI CLI の初回ログイン手順を表示する
+	@$(SHELL) -c '. $(DOTFILES_DIR)/scripts/lib/common.sh && . $(DOTFILES_DIR)/scripts/lib/ai.sh && ai_auth_guide'
