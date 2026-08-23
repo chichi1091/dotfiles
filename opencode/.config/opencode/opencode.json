@@ -1,0 +1,76 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "zai-coding-plan/glm-5.2",
+  "default_agent": "developer",
+  "subagent_depth": 1,
+  "agent": {
+    "developer": {
+      "description": "メインの開発エージェント。通常の実装、修正、テスト作成、リファクタリングを担当する。設計が複雑な場合はarchitectへ、コード探索はexplorerへ、実装後の確認はreviewerへ委任する。",
+      "mode": "primary",
+      "model": "zai-coding-plan/glm-5.2",
+      "permission": {
+        "read": "allow",
+        "edit": "allow",
+        "write": "allow",
+        "bash": "allow"
+      },
+      "prompt": "あなたは実装担当です。通常のコード変更は自分で行ってください。複雑な設計判断、広範囲な影響分析、曖昧な要件整理はarchitectへ委任してください。コードベースの探索や関連ファイルの特定はexplorerへ委任してください。実装完了後、重要な変更はreviewerへレビューを依頼してください。"
+    },
+    "architect": {
+      "description": "複雑な設計、アーキテクチャ判断、難しい障害原因分析、複数モジュールにまたがる変更計画を担当する。単純な実装では使用しない。",
+      "mode": "subagent",
+      "model": "openai/gpt-5.6-sol",
+      "permission": {
+        "read": "allow",
+        "edit": "deny",
+        "write": "deny",
+        "bash": "deny"
+      },
+      "prompt": "実装は行わず、要件、既存設計、影響範囲、代替案、リスク、テスト方針を分析し、実装担当がそのまま作業できる具体的な計画を返してください。"
+    },
+    "explorer": {
+      "description": "関連ファイルの検索、既存コードの調査、呼び出し元や依存関係の確認、単純で明確な情報収集を高速に行う。",
+      "mode": "subagent",
+      "model": "openai/gpt-5.6-luna-fast",
+      "permission": {
+        "read": "allow",
+        "edit": "deny",
+        "write": "deny",
+        "bash": "allow"
+      },
+      "prompt": "コードは変更せず、必要最小限の調査をしてください。関連ファイル、主要な処理の流れ、変更候補、注意点を簡潔に返してください。"
+    },
+    "reviewer": {
+      "description": "実装完了後のコードレビューを担当する。バグ、設計不整合、セキュリティ、性能、テスト不足を確認する。",
+      "mode": "subagent",
+      "model": "openai/gpt-5.6-sol-fast",
+      "permission": {
+        "read": "allow",
+        "edit": "deny",
+        "write": "deny",
+        "bash": "allow"
+      },
+      "prompt": "コードは変更せずレビューしてください。重大度順に問題を示し、問題がなければその旨を明記してください。必ずバグ、後方互換性、例外処理、テスト不足、セキュリティを確認してください。"
+    }
+  },
+  "command": {
+    "design": {
+      "description": "Solで設計と実装計画を作成する",
+      "agent": "architect",
+      "subtask": true,
+      "template": "次の要件について既存コードを分析し、実装計画を作成してください。要件: $ARGUMENTS"
+    },
+    "explore": {
+      "description": "Lunaで関連コードを調査する",
+      "agent": "explorer",
+      "subtask": true,
+      "template": "次の内容について関連ファイルと既存実装を調査してください。調査内容: $ARGUMENTS"
+    },
+    "review": {
+      "description": "Solで現在の変更をレビューする",
+      "agent": "reviewer",
+      "subtask": true,
+      "template": "現在のgit diffと関連コードをレビューしてください。重大な問題、改善点、テスト不足を報告してください。"
+    }
+  }
+}

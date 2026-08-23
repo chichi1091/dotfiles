@@ -1,0 +1,11 @@
+{
+  "rate_limits": {
+    "5h": 1000000,
+    "7d": 5000000
+  },
+  "display": {
+    "show_context": true,
+    "show_lines": true,
+    "show_branch": true
+  }
+}

@@ -1,0 +1,5 @@
+# Codex グローバル設定
+# 注意: [projects] (trusted project の絶対パス) は Mac 固有のため
+# 管理対象外。プロジェクトを信頼するには codex 起動時に承認する。
+model = "gpt-5.6-terra"
+model_reasoning_effort = "medium"
