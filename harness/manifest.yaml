@@ -3,19 +3,18 @@
 # ============================================================
 # harness/ 配下の資産構成と、各ツールへの配布先を定義する。
 #
-# 読み込み元:
-#   - scripts/harness-sync.sh   (グローバルAI設定への配布)
-#   - scripts/harness-export.sh (プロジェクトへの配布)
-#   - scripts/doctor.sh         (診断)
+# パイプライン:
+#   Harness -> Renderer -> Artifacts (.harness-staging/) -> Adapter -> AI
+#     - make harness      : Artifacts まで生成
+#     - make harness-apply: AI へ反映
 #
 # 将来拡張:
-#   - adapters へ項目を追加するだけで新ツールアダプタに対応
-#   - sync/export の method 要素で配布方式を切り替え
-#     (import = @import 参照生成 / concat = 全文連結 / copy = コピー)
-#   - セクション追加時は lib/manifest.sh のパーサーを拡張
+#   - 新しいAI: renderers/ と adapters/ に各1ファイル追加 + この
+#     manifest へエントリ追加 (harness 資産は無変更)
+#   - renderer は「形式」、adapter は「配置」のみを担う
 # ============================================================
 
-version: 1.0.0
+version: 1.1.0
 
 # --- ディレクトリ一覧 ----------------------------------------
 directories:
@@ -33,43 +32,42 @@ adapters:
   - gemini
   - opencode
 
-# --- Sync 対象 (グローバルAI設定への配布) ---------------------
-# source:  harness/ からの相対パス
-# adapter: 配布先アダプタ (adapters のいずれか)
-# dest:    配布先ファイル/ディレクトリ
-# method:  import / concat / copy
+# --- Sync 対象 (Artifacts 経由でグローバルAI設定へ配布) --------
+# source:   harness/ からの相対パス
+# renderer: scripts/lib/renderers/<name>.sh (形式変換)
+# adapter:  scripts/lib/adapters/<name>.sh  (配置ルール)
+# dest:     配布先 ($HOME 相対)
 sync:
   - source: rules/
+    renderer: claude-md
     adapter: claude
     dest: ~/.claude/CLAUDE.md
-    method: import
-  - source: rules/
-    adapter: codex
-    dest: ~/.codex/AGENTS.md
-    method: concat
-  - source: rules/
-    adapter: gemini
-    dest: ~/.gemini/GEMINI.md
-    method: import
-  - source: rules/
-    adapter: opencode
-    dest: ~/.config/opencode/AGENTS.md
-    method: concat
   - source: agents/
+    renderer: claude-agent
     adapter: claude
     dest: ~/.claude/agents/
-    method: copy
   - source: workflows/
+    renderer: claude-command
     adapter: claude
     dest: ~/.claude/commands/
-    method: copy
+  - source: rules/
+    renderer: agents-md
+    adapter: codex
+    dest: ~/.codex/AGENTS.md
+  - source: rules/
+    renderer: gemini-md
+    adapter: gemini
+    dest: ~/.gemini/GEMINI.md
   - source: workflows/
+    renderer: gemini-command
     adapter: gemini
     dest: ~/.gemini/commands/
-    method: copy
+  - source: rules/
+    renderer: agents-md
+    adapter: opencode
+    dest: ~/.config/opencode/AGENTS.md
 
-# --- Export 対象 (プロジェクトへの配布) -----------------------
-# tool: 配布先ツール (エディタ拡張などアダプタ外を含む)
+# --- Export 対象 (プロジェクトへの配布 / 未実装) --------------
 export:
   - source: rules/
     tool: cursor

@@ -46,8 +46,12 @@ lint: ## shellcheck で静的解析を行う
 	@shellcheck $(SHELL_SCRIPTS) && echo "lint 合格"
 
 .PHONY: harness
-harness: ## Harness の構成情報を表示する (manifest / 配布対象)
+harness: ## Harness を Artifacts まで生成する (AI へは配置しない)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh
+
+.PHONY: harness-apply
+harness-apply: ## Artifacts を各AIへ反映する (生成 + 配置)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --apply
 
 .PHONY: doctor
 doctor: ## 環境診断を実行する (現状は Harness のみ、Phase 2 で拡張)

@@ -90,7 +90,69 @@ check_harness() {
   fi
 }
 
+# --- Renderers / Adapters 診断 --------------------------------
+check_pipeline() {
+  log_step "Pipeline (Renderers / Adapters)"
+
+  local_missing=0
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+    rend="$(entry_get "$entry" renderer:)"
+    adp="$(entry_get "$entry" adapter:)"
+    [ -n "$rend" ] || continue
+    if [ ! -f "$SCRIPT_DIR/lib/renderers/$rend.sh" ]; then
+      diag_error "renderer がありません: $rend"
+      local_missing=1
+    fi
+    if [ ! -f "$SCRIPT_DIR/lib/adapters/$adp.sh" ]; then
+      diag_error "adapter がありません: $adp"
+      local_missing=1
+    fi
+  done <<EOF
+$(manifest_entries sync)
+EOF
+
+  [ "$local_missing" -eq 0 ] && diag_ok "Renderers / Adapters (manifest の全エントリが解決済み)"
+}
+
+# --- Artifacts 診断 --------------------------------------------
+check_artifacts() {
+  log_step "Artifacts (.harness-staging/)"
+
+  ARTIFACTS_DIR="$(dotfiles_repo_dir)/.harness-staging"
+  if [ ! -d "$ARTIFACTS_DIR" ]; then
+    diag_warn "Artifacts が未生成です (make harness を実行してください)"
+    return 0
+  fi
+
+  missing=0
+  total=0
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+    adp="$(entry_get "$entry" adapter:)"
+    dst="$(entry_get "$entry" dest:)"
+    [ -n "$dst" ] || continue
+    total=$((total + 1))
+    case "$dst" in
+      */) artifact="$ARTIFACTS_DIR/$adp/$(basename "${dst%/}")" ;;
+      *) artifact="$ARTIFACTS_DIR/$adp/$(basename "${dst#\~}")" ;;
+    esac
+    if [ ! -e "$artifact" ]; then
+      diag_warn "artifact がありません: ${artifact#*"$(dotfiles_repo_dir)"/}"
+      missing=$((missing + 1))
+    fi
+  done <<EOF
+$(manifest_entries sync)
+EOF
+
+  if [ "$missing" -eq 0 ]; then
+    diag_ok "Artifacts ($total/$total エントリ生成済み)"
+  fi
+}
+
 check_harness
+check_pipeline
+check_artifacts
 
 # --- 結果サマリ ----------------------------------------------
 log_step "診断結果"

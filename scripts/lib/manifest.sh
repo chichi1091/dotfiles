@@ -83,3 +83,32 @@ manifest_entries() {
     END { if (entry != "") print entry }
   ' "$MANIFEST_PATH"
 }
+
+# entry_get <entry_line> <key>: manifest_entries の出力行から
+# 指定キーの値を標準出力へ返す (未検出時は何も出力せず 0 を返す)
+#
+# 実装上の注意: シェルの単語分割に依存しない (zsh はデフォルトで
+# 分割を行わないため)。awk で 2+ 空白を区切りに解析する。
+entry_get() {
+  awk -v want="$2" '
+    {
+      n = split($0, pairs, /  +/)
+      for (i = 1; i <= n; i++) {
+        m = index(pairs[i], ": ")
+        if (m > 0) {
+          key = substr(pairs[i], 1, m - 1) ":"
+          if (key == want) {
+            print substr(pairs[i], m + 2)
+            found = 1
+            exit
+          }
+        }
+      }
+    }
+    END { exit found ? 0 : 1 }
+  ' <<EOF
+$1
+EOF
+  # 未検出時も 0 を返す (set -e 環境での代入を安全にする)
+  return 0
+}
