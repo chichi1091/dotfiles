@@ -97,5 +97,4 @@
 - 破損系: manifest 構文破壊 (validate exit 2)、version 行破壊 (doctor exit 1)、
     Artifacts 未生成 (警告のみ) の挙動を確認
 
-[Unreleased]: https://github.com/compare/HEAD
-[1.0.0-rc1]: https://github.com/releases/tag/v1.0.0-rc1
+[Unreleased]: https://github.com/chichi1091/dotfiles/compare/v1.0.0-rc1...HEAD

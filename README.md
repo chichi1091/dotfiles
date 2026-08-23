@@ -233,6 +233,7 @@ bootstrap 完了後の 手動作業は2つだけ。
 
 | コマンド | 用途 |
 | ---- | ---- |
+| `make help` | ターゲット一覧を表示 (make 引数なしでも同じ) |
 | `make bootstrap` | セットアップ (冪等 / brew, AI CLI, stow, harness, doctor 自動実行) |
 | `make doctor` | 環境診断 (CLI / symlink / Harness / APIキー / git 設定) |
 | `make validate` | 品質ゲート (check → test → harness → doctor --harness-only) |
