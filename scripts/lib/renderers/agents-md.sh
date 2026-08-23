@@ -26,7 +26,7 @@ render_agents_md() {
   ensure_dir "$(dirname "$_ram_out")"
   _ram_tmp="${_ram_out}.tmp.$$"
   {
-    gen_header md "${_ram_source%/}/"
+    gen_header md "$_ram_harness" "${_ram_source%/}/"
     printf '# Shared Rules\n\n'
     printf 'dotfiles harness から配布される共通ルール (全文連結)。\n\n'
     for _ram_f in "$_ram_dir"/*.md; do

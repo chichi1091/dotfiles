@@ -25,7 +25,7 @@ render_gemini_md() {
   ensure_dir "$(dirname "$_rgm_out")"
   _rgm_tmp="${_rgm_out}.tmp.$$"
   {
-    gen_header md "${_rgm_source%/}/"
+    gen_header md "$_rgm_harness" "${_rgm_source%/}/"
     printf '# Shared Rules (harness import)\n\n'
     printf 'dotfiles harness から配布される共通ルールへの参照。\n\n'
     for _rgm_f in "$_rgm_dir"/*.md; do

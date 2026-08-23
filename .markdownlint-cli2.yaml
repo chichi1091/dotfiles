@@ -1,0 +1,20 @@
+# ============================================================
+# markdownlint-cli2 設定
+# ============================================================
+# 対象: README.md, harness 配下の md (Front Matter 付き)
+# tests/fixtures, tests/golden は期待値のため検査しない
+# ============================================================
+
+globs:
+  - "README.md"
+  - "harness/**/*.md"
+  - "harness/**/*.tmpl"
+
+config:
+  # Front Matter 直後の見出しは必須にしない
+  MD041: false
+  # 行長は制限しない (表や URL が折返せないため)
+  MD013: false
+  # harness 資産は Front Matter + 本文 H1 の構造のため、
+  # ドキュメント内の複数 H1 (MD025) は許容する
+  MD025: false

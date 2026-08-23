@@ -1,0 +1,9 @@
+# parser test 用 manifest (破損系)
+# 意図的に version を持たない = manifest_version は空を返すべき
+
+directories:
+  - rules
+
+sync:
+  - renderer: claude-md
+    adapter: claude

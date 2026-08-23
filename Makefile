@@ -17,8 +17,8 @@ DOTFILES_DIR   := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 STOW_TARGET    := $(HOME)
 STOW_PACKAGES  := zsh git ssh config claude codex gemini opencode
 
-# 整形・検査対象のシェルスクリプト
-SHELL_SCRIPTS  := $(shell find scripts -name '*.sh' -type f 2>/dev/null)
+# 整形・検査対象のシェルスクリプト (scripts/ + tests/)
+SHELL_SCRIPTS  := $(shell find scripts tests -name '*.sh' -type f 2>/dev/null)
 
 .DEFAULT_GOAL := help
 
@@ -45,6 +45,28 @@ lint: ## shellcheck で静的解析を行う
 	}
 	@shellcheck $(SHELL_SCRIPTS) && echo "lint 合格"
 
+# --- 品質ゲート ------------------------------------------------
+
+.PHONY: check
+check: ## 静的検査 (shellcheck / shfmt -d / markdownlint / yamllint)
+	@command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck がありません: brew install shellcheck"; exit 1; }
+	@shellcheck $(SHELL_SCRIPTS) && echo "shellcheck: OK"
+	@command -v shfmt >/dev/null 2>&1 || { echo "shfmt がありません: brew install shfmt"; exit 1; }
+	@shfmt -d -i 2 -ci $(SHELL_SCRIPTS) && echo "shfmt: OK (差分なし)"
+	@command -v markdownlint-cli2 >/dev/null 2>&1 || { echo "markdownlint-cli2 がありません: brew install markdownlint-cli2"; exit 1; }
+	@markdownlint-cli2 && echo "markdownlint: OK"
+	@command -v yamllint >/dev/null 2>&1 || { echo "yamllint がありません: brew install yamllint"; exit 1; }
+	@yamllint harness/manifest.yaml && echo "yamllint: OK"
+
+.PHONY: test
+test: ## ユニットテスト (Golden / Parser / Pipeline)
+	@$(SHELL) $(DOTFILES_DIR)/tests/run_tests.sh
+
+.PHONY: validate
+validate: check test harness ## 品質ゲート (check -> test -> harness -> doctor)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/doctor.sh --harness-only
+	@echo "validate: 全ゲート合格"
+
 .PHONY: harness
 harness: ## Harness を Artifacts まで生成する (AI へは配置しない)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh
@@ -52,6 +74,10 @@ harness: ## Harness を Artifacts まで生成する (AI へは配置しない)
 .PHONY: harness-apply
 harness-apply: ## Artifacts を各AIへ反映する (生成 + 配置)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --apply
+
+.PHONY: harness-diff
+harness-diff: ## Artifacts と配置先の差分を表示する (apply 前の確認)
+	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --diff
 
 .PHONY: doctor
 doctor: ## 環境診断を実行する (--harness-only は scripts/doctor.sh 直実行)
@@ -76,6 +102,9 @@ backup: ## 管理対象ファイルをバックアップする
 .PHONY: restore
 restore: ## 最新バックアップから復元する
 	@$(SHELL) $(DOTFILES_DIR)/scripts/backup.sh restore
+
+.PHONY: rollback
+rollback: restore ## 最新バックアップから復元する (restore の別名)
 
 .PHONY: link
 link: ## stow パッケージを $HOME へリンクする

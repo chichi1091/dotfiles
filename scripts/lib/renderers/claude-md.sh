@@ -30,7 +30,7 @@ render_claude_md() {
   ensure_dir "$(dirname "$_rcm_out")"
   _rcm_tmp="${_rcm_out}.tmp.$$"
   {
-    gen_header md "${_rcm_source%/}/"
+    gen_header md "$_rcm_harness" "${_rcm_source%/}/"
     printf '# Shared Rules (harness import)\n\n'
     printf 'dotfiles harness から配布される共通ルールへの参照。\n'
     printf 'ルールの実体は dotfiles リポジトリの harness/rules/ で管理する。\n\n'

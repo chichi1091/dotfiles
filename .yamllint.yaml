@@ -1,0 +1,21 @@
+# ============================================================
+# yamllint 設定
+# ============================================================
+# 主対象: harness/manifest.yaml (手書き管理)
+# ============================================================
+
+extends: default
+
+rules:
+  # 手書き manifest は key 整列を強制しない
+  key-duplicates: enable
+  key-ordering: disable
+  # コメント行の折返しを強制しない
+  line-length:
+    max: 120
+    level: warning
+  # ドキュメント開始マーカー (---) は不要
+  document-start: disable
+  # truthy: version: 1.1.0 等が警告されないよう緩和
+  truthy:
+    check-keys: false

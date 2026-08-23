@@ -1,0 +1,20 @@
+# parser test 用 manifest (正常系)
+version: 2.5.1
+
+directories:
+  - rules
+  - agents
+
+adapters:
+  - claude
+  - codex
+
+sync:
+  - source: rules/
+    renderer: claude-md
+    adapter: claude
+    dest: ~/.claude/CLAUDE.md
+  - source: rules/
+    renderer: agents-md
+    adapter: codex
+    dest: ~/.codex/AGENTS.md

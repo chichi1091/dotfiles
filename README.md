@@ -6,7 +6,7 @@ zsh + Homebrew + GNU Stow によるシンボリックリンク管理で、AI コ
 ## 設計方針
 
 | 方針 | 内容 |
-|---|---|
+| ---- | ---- |
 | 公式推奨構成 | 各ツールの公式ドキュメントが定める設定ファイル配置・インストール方法に従う |
 | 冪等性 | `bootstrap.sh` は何度実行しても安全。既存ファイルは `~/dotfiles-backup/YYYY-MM-DD_HHMMSS/` へ退避 |
 | セキュリティ | 設定のみを Git 管理し、認証情報 (APIキー・OAuthトークン) は絶対にコミットしない |
@@ -14,8 +14,7 @@ zsh + Homebrew + GNU Stow によるシンボリックリンク管理で、AI コ
 
 ## ディレクトリ構成
 
-```
-dotfiles/
+```text
 ├── Brewfile            # CLI ツール (brew bundle)
 ├── Brewfile.gui        # GUI アプリ (cask)
 ├── Makefile            # make bootstrap / doctor / link / ...
@@ -33,7 +32,7 @@ dotfiles/
 ├── codex/              # ~/.codex/ (config.toml, AGENTS.md)
 ├── gemini/             # ~/.gemini/ (settings.json, GEMINI.md)
 └── opencode/           # ~/.config/opencode/ (opencode.json, plugins)
-```
+```text
 
 各ディレクトリは GNU Stow のパッケージ。`make link` で `~` 配下へシンボリックリンクが張られる。
 

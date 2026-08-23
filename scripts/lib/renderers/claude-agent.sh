@@ -36,7 +36,7 @@ render_claude_agent() {
       printf 'name: %s\n' "$_rca_name"
       printf 'description: %s\n' "${_rca_title:-$_rca_name}"
       printf -- '---\n\n'
-      gen_header md "${_rca_source%/}/$_rca_name.md"
+      gen_header md "$_rca_harness" "${_rca_source%/}/$_rca_name.md"
       printf '\n'
       strip_fm "$_rca_f"
     } >"$_rca_tmp"

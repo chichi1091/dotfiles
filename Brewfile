@@ -18,10 +18,12 @@ tap "anomalyco/tap"
 # --- Core: dotfiles の動作に必須 -------------------------------
 brew "git"
 brew "gh"
-brew "stow"        # 設定ファイルのシンボリックリンク管理
-brew "shellcheck"  # make lint
-brew "shfmt"       # make format
-brew "ripgrep"     # AI CLI の検索バックエンド
+brew "stow"             # 設定ファイルのシンボリックリンク管理
+brew "shellcheck"       # make check / lint
+brew "shfmt"            # make format / check
+brew "markdownlint-cli2" # make check (Markdown 静的検査)
+brew "yamllint"         # make check (YAML 静的検査)
+brew "ripgrep"          # AI CLI の検索バックエンド
 
 # --- Development: 言語・ランタイム ------------------------------
 brew "nodebrew"    # Node.js のバージョン管理 (~/.nodebrew)

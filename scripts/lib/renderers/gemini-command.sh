@@ -38,7 +38,7 @@ render_gemini_command() {
     _rgc_out="$_rgc_out_dir/$_rgc_name.toml"
     _rgc_tmp="${_rgc_out}.tmp.$$"
     {
-      gen_header toml "${_rgc_source%/}/$_rgc_name.md"
+      gen_header toml "$_rgc_harness" "${_rgc_source%/}/$_rgc_name.md"
       printf 'description = "%s"\n' "${_rgc_title:-$_rgc_name}"
       printf 'prompt = """\n'
       strip_fm "$_rgc_f"

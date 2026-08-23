@@ -34,7 +34,7 @@ render_claude_command() {
       printf -- '---\n'
       printf 'description: %s\n' "${_rcc_title:-$_rcc_name}"
       printf -- '---\n\n'
-      gen_header md "${_rcc_source%/}/$_rcc_name.md"
+      gen_header md "$_rcc_harness" "${_rcc_source%/}/$_rcc_name.md"
       printf '\n'
       strip_fm "$_rcc_f"
     } >"$_rcc_tmp"

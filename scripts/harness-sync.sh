@@ -33,7 +33,11 @@ HARNESS_DIR="$REPO_DIR/harness"
 ARTIFACTS_DIR="$REPO_DIR/.harness-staging"
 
 APPLY=0
-[ "${1:-}" = "--apply" ] && APPLY=1
+DIFF=0
+case "${1:-}" in
+  --apply) APPLY=1 ;;
+  --diff) DIFF=1 ;;
+esac
 
 # --- manifest 読込とバージョン整合 ---------------------------
 manifest_load "$HARNESS_DIR/manifest.yaml"
@@ -158,6 +162,61 @@ $(manifest_entries sync)
 EOF
 
   [ "$apply_failures" -eq 0 ] || exit 1
+elif [ "$DIFF" -eq 1 ]; then
+  # --- Phase 2: Diff (Artifacts vs 配置先) ---------------------
+  # apply 前に変更予定を確認するためのモード
+  log_step "Diff: Artifacts vs 配置先"
+
+  changes=0
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+
+    adp="$(entry_get "$entry" adapter:)"
+    dst="$(entry_get "$entry" dest:)"
+    [ -n "$dst" ] || continue
+    case "$dst" in
+      "~"*) dst="$HOME${dst#\~}" ;;
+    esac
+    case "$dst" in
+      */)
+        artifact_dir="$ARTIFACTS_DIR/$adp/$(basename "${dst%/}")"
+        for f in "$artifact_dir"/*; do
+          [ -f "$f" ] || continue
+          target="$dst/$(basename "$f")"
+          if [ ! -f "$target" ]; then
+            log_info "新規配置: $target"
+            changes=$((changes + 1))
+          elif ! cmp -s "$f" "$target"; then
+            log_info "変更あり: $target"
+            diff -u "$target" "$f" || true
+            changes=$((changes + 1))
+          fi
+        done
+        ;;
+      *)
+        artifact="$ARTIFACTS_DIR/$adp/$(basename "$dst")"
+        if [ ! -f "$artifact" ]; then
+          log_error "artifact がありません: $artifact"
+          changes=$((changes + 1))
+        elif [ ! -f "$dst" ]; then
+          log_info "新規配置: $dst"
+          changes=$((changes + 1))
+        elif ! cmp -s "$artifact" "$dst"; then
+          log_info "変更あり: $dst"
+          diff -u "$dst" "$artifact" || true
+          changes=$((changes + 1))
+        fi
+        ;;
+    esac
+  done <<EOF
+$(manifest_entries sync)
+EOF
+
+  if [ "$changes" -eq 0 ]; then
+    log_success "No changes"
+  else
+    log_info "変更: $changes 件 (反映するには make harness-apply)"
+  fi
 else
   log_step "Artifacts (.harness-staging/)"
   find "$ARTIFACTS_DIR" -type f | sort |
