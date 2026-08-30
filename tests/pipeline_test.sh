@@ -18,10 +18,50 @@ TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 REPO_DIR="$(cd "$TESTS_DIR/.." && pwd)"
 HARNESS_DIR="$REPO_DIR/harness"
+SCRIPT_DIR="$REPO_DIR/scripts"
+
+# --- レイアウト検出 (harness-sync.sh と同じロジック) -------------
+detect_harness_layout() {
+  if [ -f "$HARNESS_DIR/manifest.yaml" ]; then
+    printf 'old\n'
+  elif [ -f "$HARNESS_DIR/.git" ] && grep -q 'gitdir:' "$HARNESS_DIR/.git" 2>/dev/null; then
+    if [ -f "$SCRIPT_DIR/harness-manifest.yaml" ]; then
+      printf 'new\n'
+    elif [ -f "$REPO_DIR/harness.backup/manifest.yaml" ]; then
+      printf 'backup\n'
+    else
+      printf 'unknown\n'
+    fi
+  elif [ -f "$REPO_DIR/harness.backup/manifest.yaml" ]; then
+    printf 'backup\n'
+  else
+    printf 'unknown\n'
+  fi
+}
+
+LAYOUT="$(detect_harness_layout)"
+case "$LAYOUT" in
+  old)
+    MANIFEST_PATH="$HARNESS_DIR/manifest.yaml"
+    log_info "Test: Harness レイアウト = 旧"
+    ;;
+  new)
+    MANIFEST_PATH="$SCRIPT_DIR/harness-manifest.yaml"
+    log_info "Test: Harness レイアウト = 新 (サブモジュール)"
+    ;;
+  backup)
+    MANIFEST_PATH="$REPO_DIR/harness.backup/manifest.yaml"
+    log_info "Test: Harness レイアウト = バックアップ"
+    ;;
+  *)
+    log_error "Test: Harness レイアウトを検出できません"
+    exit 1
+    ;;
+esac
 
 log_step "Harness Pipeline Test"
 
-manifest_load "$HARNESS_DIR/manifest.yaml"
+manifest_load "$MANIFEST_PATH"
 
 # --- 1. renderer / adapter の解決 ------------------------------
 unresolved=0

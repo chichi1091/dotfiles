@@ -12,6 +12,13 @@
 # 使い方:
 #   harness-sync.sh           Artifacts まで生成 (dry-run 相当、$HOME 不改変)
 #   harness-sync.sh --apply   Artifacts 生成 + AI へ反映
+#   harness-sync.sh --diff    Artifacts と配置先の差分を表示
+#
+# レイアウト検出:
+#   - 旧レイアウト: harness/manifest.yaml が存在する (通常のディレクトリ)
+#   - 新レイアウト: harness/ が Git サブモジュール (.git ファイル) であり、
+#                 harness/manifest.yaml が存在しない
+#   - フォールバック: harness.backup/manifest.yaml (旧レイアウトのバックアップ)
 #
 # このスクリプトは manifest の解釈と各層の呼び出しのみを行う
 # (ロジックは lib/ の各層に局所化する)
@@ -39,19 +46,72 @@ case "${1:-}" in
   --diff) DIFF=1 ;;
 esac
 
+# --- レイアウト検出と manifest パス決定 -----------------------
+# 旧レイアウト: harness/manifest.yaml が存在
+# 新レイアウト: harness/ がサブモジュールで manifest.yaml がない -> scripts/harness-manifest.yaml を使用
+# フォールバック: harness.backup/manifest.yaml (旧レイアウトのバックアップ)
+
+detect_harness_layout() {
+  if [ -f "$HARNESS_DIR/manifest.yaml" ]; then
+    # 旧レイアウト: manifest.yaml が harness/ にある
+    printf 'old\n'
+  elif [ -f "$HARNESS_DIR/.git" ] && grep -q 'gitdir:' "$HARNESS_DIR/.git" 2>/dev/null; then
+    # 新レイアウト: harness/ がサブモジュール (.git ファイルで gitdir を指定)
+    if [ -f "$SCRIPT_DIR/harness-manifest.yaml" ]; then
+      printf 'new\n'
+    elif [ -f "$REPO_DIR/harness.backup/manifest.yaml" ]; then
+      printf 'backup\n'
+    else
+      printf 'unknown\n'
+    fi
+  elif [ -f "$REPO_DIR/harness.backup/manifest.yaml" ]; then
+    # harness.backup/ に旧マニフェストがある
+    printf 'backup\n'
+  else
+    printf 'unknown\n'
+  fi
+}
+
+LAYOUT="$(detect_harness_layout)"
+case "$LAYOUT" in
+  old)
+    MANIFEST_PATH="$HARNESS_DIR/manifest.yaml"
+    VERSION_PATH="$HARNESS_DIR/VERSION"
+    log_info "Harness レイアウト: 旧 (harness/manifest.yaml)"
+    ;;
+  new)
+    MANIFEST_PATH="$SCRIPT_DIR/harness-manifest.yaml"
+    VERSION_PATH="" # 新レイアウトには VERSION がない
+    log_info "Harness レイアウト: 新 (サブモジュール + scripts/harness-manifest.yaml)"
+    ;;
+  backup)
+    MANIFEST_PATH="$REPO_DIR/harness.backup/manifest.yaml"
+    VERSION_PATH="$REPO_DIR/harness.backup/VERSION"
+    log_info "Harness レイアウト: バックアップ (harness.backup/manifest.yaml)"
+    ;;
+  *)
+    log_error "Harness レイアウトを検出できません"
+    log_error "  harness/manifest.yaml: $([ -f "$HARNESS_DIR/manifest.yaml" ] && echo '存在' || echo 'なし')"
+    log_error "  harness/.git (submodule): $([ -f "$HARNESS_DIR/.git" ] && echo '存在' || echo 'なし')"
+    log_error "  scripts/harness-manifest.yaml: $([ -f "$SCRIPT_DIR/harness-manifest.yaml" ] && echo '存在' || echo 'なし')"
+    log_error "  harness.backup/manifest.yaml: $([ -f "$REPO_DIR/harness.backup/manifest.yaml" ] && echo '存在' || echo 'なし')"
+    exit 1
+    ;;
+esac
+
 # --- manifest 読込とバージョン整合 ---------------------------
-manifest_load "$HARNESS_DIR/manifest.yaml"
+manifest_load "$MANIFEST_PATH"
 
 log_step "Harness Information"
 
 version_file=""
-[ -f "$HARNESS_DIR/VERSION" ] && version_file="$(cat "$HARNESS_DIR/VERSION")"
+[ -n "$VERSION_PATH" ] && [ -f "$VERSION_PATH" ] && version_file="$(cat "$VERSION_PATH")"
 manifest_v="$(manifest_version)"
 
 if [ -n "$version_file" ]; then
   log_success "VERSION: $version_file"
 else
-  log_warn "VERSION ファイルがありません"
+  log_warn "VERSION ファイルがありません (新レイアウトでは正常)"
 fi
 if [ -n "$manifest_v" ]; then
   log_success "Manifest version: $manifest_v"
@@ -65,6 +125,7 @@ fi
 
 mode="render (Artifacts のみ)"
 [ "$APPLY" -eq 1 ] && mode="apply (AI へ反映)"
+[ "$DIFF" -eq 1 ] && mode="diff (差分確認)"
 log_info "モード: $mode"
 
 # --- Phase 1: Render (Harness -> Artifacts) -------------------

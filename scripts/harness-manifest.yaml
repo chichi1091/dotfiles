@@ -1,0 +1,80 @@
+# ============================================================
+# Harness Manifest (New Layout - Harness Engineering Submodule)
+# ============================================================
+# This manifest is used when harness/ is a Git submodule pointing to
+# the Harness Engineering repository (github.com/chichi1091/harness-engineering).
+#
+# The new structure differs from the old layout:
+#   Old: harness/manifest.yaml, harness/rules/, harness/agents/, etc.
+#   New: harness/AGENTS.md, harness/commands/, harness/workflows/, etc.
+#
+# This manifest defines sync entries compatible with the new structure.
+# ============================================================
+
+version: 2.0.0
+
+# --- ディレクトリ一覧 ----------------------------------------
+directories:
+  - commands
+  - workflows
+  - agents
+  - docs
+
+# --- アダプタ一覧 (dotfiles の stow パッケージ) ---------------
+adapters:
+  - claude
+  - codex
+  - gemini
+  - opencode
+
+# --- Sync 対象 (Artifacts 経由でグローバルAI設定へ配布) --------
+# source:   harness/ からの相対パス (ファイルまたはディレクトリ)
+# renderer: scripts/lib/renderers/<name>.sh (形式変換)
+# adapter:  scripts/lib/adapters/<name>.sh  (配置ルール)
+# dest:     配布先 ($HOME 相対)
+sync:
+  # OpenCode: AGENTS.md を harness/AGENTS.md から直接コピー
+  - source: AGENTS.md
+    renderer: single-file
+    adapter: opencode
+    dest: ~/.config/opencode/AGENTS.md
+
+  # Codex: AGENTS.md を harness/AGENTS.md から直接コピー
+  - source: AGENTS.md
+    renderer: single-file
+    adapter: codex
+    dest: ~/.codex/AGENTS.md
+
+  # Gemini: GEMINI.md を harness/AGENTS.md から直接コピー
+  - source: AGENTS.md
+    renderer: single-file
+    adapter: gemini
+    dest: ~/.gemini/GEMINI.md
+
+  # Claude: CLAUDE.md を harness/AGENTS.md から直接コピー
+  - source: AGENTS.md
+    renderer: single-file
+    adapter: claude
+    dest: ~/.claude/CLAUDE.md
+
+  # Claude: commands/ -> ~/.claude/commands/ (コマンド定義)
+  - source: commands/
+    renderer: claude-command
+    adapter: claude
+    dest: ~/.claude/commands/
+
+  # Gemini: workflows/ -> ~/.gemini/commands/ (ワークフロー定義)
+  # Note: workflows/ are YAML files, need a new renderer for YAML->TOML
+  # - source: workflows/
+  #   renderer: gemini-command-yaml
+  #   adapter: gemini
+  #   dest: ~/.gemini/commands/
+
+# --- Export 対象 (プロジェクトへの配布 / 未実装) --------------
+export:
+  - source: commands/
+    tool: cursor
+    dest: .cursor/rules/
+  - source: AGENTS.md
+    tool: agents-md
+    dest: AGENTS.md

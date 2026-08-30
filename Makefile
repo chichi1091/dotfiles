@@ -20,6 +20,29 @@ STOW_PACKAGES  := zsh git ssh config claude codex gemini opencode
 # 整形・検査対象のシェルスクリプト (scripts/ + tests/)
 SHELL_SCRIPTS  := $(shell find scripts tests -name '*.sh' -type f 2>/dev/null)
 
+# Harness manifest パスを動的に決定
+HARNESS_DIR := $(DOTFILES_DIR)/harness
+SCRIPTS_DIR := $(DOTFILES_DIR)/scripts
+
+GET_MANIFEST_PATH = bash -c '\
+if [ -f "$(HARNESS_DIR)/manifest.yaml" ]; then \
+  echo "$(HARNESS_DIR)/manifest.yaml"; \
+elif [ -f "$(HARNESS_DIR)/.git" ] && grep -q "gitdir:" "$(HARNESS_DIR)/.git" 2>/dev/null; then \
+  if [ -f "$(SCRIPTS_DIR)/harness-manifest.yaml" ]; then \
+    echo "$(SCRIPTS_DIR)/harness-manifest.yaml"; \
+  elif [ -f "$(DOTFILES_DIR)/harness.backup/manifest.yaml" ]; then \
+    echo "$(DOTFILES_DIR)/harness.backup/manifest.yaml"; \
+  else \
+    echo "ERROR: No manifest found" >&2; exit 1; \
+  fi; \
+elif [ -f "$(DOTFILES_DIR)/harness.backup/manifest.yaml" ]; then \
+  echo "$(DOTFILES_DIR)/harness.backup/manifest.yaml"; \
+else \
+  echo "ERROR: No manifest found" >&2; exit 1; \
+fi'
+
+MANIFEST_PATH := $(shell $(GET_MANIFEST_PATH))
+
 .DEFAULT_GOAL := help
 
 .PHONY: help
@@ -56,7 +79,7 @@ check: ## 静的検査 (shellcheck / shfmt -d / markdownlint / yamllint)
 	@command -v markdownlint-cli2 >/dev/null 2>&1 || { echo "markdownlint-cli2 がありません: brew install markdownlint-cli2"; exit 1; }
 	@markdownlint-cli2 && echo "markdownlint: OK"
 	@command -v yamllint >/dev/null 2>&1 || { echo "yamllint がありません: brew install yamllint"; exit 1; }
-	@yamllint harness/manifest.yaml && echo "yamllint: OK"
+	@yamllint $(MANIFEST_PATH) && echo "yamllint: OK"
 
 .PHONY: test
 test: ## ユニットテスト (Golden / Parser / Pipeline)
