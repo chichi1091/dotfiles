@@ -10,10 +10,16 @@ cd ~/projects/dotfiles
 make bootstrap      # これだけでセットアップ完了 + 診断まで自動実行
 ```
 
+> [!NOTE]
+> **Harness は廃止しました。** bootstrap / update からの自動配布 (`harness-sync --apply`) と
+> `make harness*` ターゲットは削除済みです。後継は別リポジトリ **quantum-harness**
+> (Claude Code の `~/.claude/` に Markdown を置くだけで動く自律開発システム QUANTUM) です。
+> 以下の Harness に関する記述は参照用に残しています。
+
 | 項目 | 状態 |
 | ---- | ---- |
 | Harness パイプライン | Harness → Renderer → Artifacts → Adapter → Target AI |
-| 品質ゲート | `make validate` = check (4種の静的検査) + test (26アサート) + harness + doctor |
+| 品質ゲート | `make validate` = check (4種の静的検査) + test |
 | E2E 検証 | クリーン clone → bootstrap → doctor の全工程で検証済み |
 | 冪等性 | bootstrap / link / harness-apply は何度実行しても安全 |
 | セキュリティ | APIキー・OAuthトークンは Git 管理外 (`~/.env` / Keychain) |
@@ -26,7 +32,7 @@ make bootstrap      # これだけでセットアップ完了 + 診断まで自�
 4. [Directory Structure](#4-directory-structure)
 5. [Quick Start](#5-quick-start)
 6. [AI Tools](#6-ai-tools)
-7. [Harness Engineering](#7-harness-engineering)
+7. [QUANTUM (旧 Harness Engineering)](#7-quantum-旧-harness-engineering)
 8. [Make Commands](#8-make-commands)
 9. [Daily Workflow](#9-daily-workflow)
 10. [Mac Migration](#10-mac-migration)
@@ -199,12 +205,59 @@ bootstrap 完了後の 手動作業は2つだけ。
 共通仕様:
 
 - いずれの CLI も brew で導入できなければ bootstrap が公式インストーラでフォールバックする
-- グローバル指示ファイル (CLAUDE.md / AGENTS.md / GEMINI.md) は harness-sync の生成物として配布される (`make harness-apply`)
+- Claude Code のグローバル指示 (`~/.claude/CLAUDE.md` ほか) は別リポジトリ **quantum-harness** の `install.sh` が配置する (dotfiles からは配布しない)
 - API キーはすべて `~/.env` に集約し、`~/.zshrc` が読み込む (値のリポジトリコミットは禁止)
 
-## 7. Harness Engineering
+## 7. QUANTUM (旧 Harness Engineering)
 
-### 各レイヤーの意味
+Harness Engineering は廃止し、後継の **QUANTUM** に移行した。
+QUANTUM は Claude Code の `~/.claude/` に Markdown を置くだけで動く自律型マルチエージェント開発システムで、
+別リポジトリ [quantum-harness](https://github.com/chichi1091/quantum-harness) で管理している。
+
+### 概要
+
+| 記号 | 役割 | 既定の担当モデル |
+| ---- | ---- | ---- |
+| TM | 議長: 計画・進行・裁定・ADR・Draft PR | Claude Code のメインセッション |
+| TK | Bootstrap・設計・実装・修正 | サブエージェント `tk` (sonnet) |
+| UT | テスト作成 / 検証実行 / 失敗ログ要約 | `ut` (haiku) / `ut-run.sh` (LLM なし) / Z.ai 標準 API |
+| KN | 異種モデルによる差分レビュー (blocking 判定) | `kn-review.sh` → Antigravity CLI (`agy`) |
+
+- 実装タスクを頼むと自動で QUANTUM モードに入り、TK → UT → KN のループを**最大3ラウンド**回して Draft PR まで作る
+- 各フェーズで `▶ ROUND n/3 · Phase k · 役割 (provider:model) · 内容` を表示し、**どのモデルが何をしているか**が常に分かる
+- 開始時 (Plan モード) と出荷時 (commit / push / PR) は必ずユーザーの承認を待つ
+
+### セットアップ
+
+```sh
+git clone git@github.com:chichi1091/quantum-harness.git ~/Documents/projects/quantum-harness
+cd ~/Documents/projects/quantum-harness
+./install.sh --dry-run   # 張るリンクを確認
+./install.sh             # ~/.claude/ にファイル単位で symlink (既存ファイルは backups/ へ退避)
+```
+
+外部モデル (agy / Z.ai) を使う場合は、`~/.claude/quantum/models.local.md` の台帳に
+各社の規約を確認した日付を記入する (未記入の間は KN をスキップし、要約は haiku が担当する)。
+
+### 使い方
+
+| 操作 | 例 |
+| ---- | ---- |
+| 実装を頼む (自動で QUANTUM) | 「CSV エクスポート機能を追加して」 |
+| 規模にかかわらず強制起動 | `/quantum ログイン画面にパスワード表示切替を追加` |
+| 中断したところから再開 | `/quantum resume` |
+| 環境診断 (agy・キー・台帳の状態) | `/quantum doctor` |
+| 外部送信を止める (リポジトリ単位) | リポジトリ直下に `.quantum-no-kn` を置く |
+
+質問や数行の修正は `MODE: LIGHT` として通常どおり即答する。詳細は quantum-harness の README を参照。
+
+### 旧 Harness の扱い
+
+`harness/` サブモジュールと `scripts/harness-sync.sh` は参照用に残しているが、
+bootstrap / update からの自動配布と `make harness*` ターゲットは削除済み。
+以下は旧構成の記録。
+
+#### 各レイヤーの意味
 
 | 用語 | 正体 | 例 |
 | ---- | ---- | ---- |
@@ -214,7 +267,7 @@ bootstrap 完了後の 手動作業は2つだけ。
 | Adapter | Artifacts を各 AI の適切な場所へ配置する (変換しない) | 手書きファイルはバックアップ退避後に配置 |
 | Manifest | 配布定義。どの資産をどの renderer/adapter 経由でどこへ配るか | `harness/manifest.yaml` の `sync:` |
 
-### 設計思想
+#### 設計思想
 
 - **中立性**: harness 資産にはツール名・モデル名・絶対パスを書かない。
     束縛は manifest (配布先) と stow パッケージ (モデル・権限) が担う
@@ -223,7 +276,7 @@ bootstrap 完了後の 手動作業は2つだけ。
 - **追加のコスト最小化**: 新しい AI への対応は renderer 1ファイル + adapter 1ファイル +
     manifest へのエントリ追加のみ。既存の資産・層は一切変更しない
 
-### AGENTS.md の活用
+#### AGENTS.md の活用
 
 プロジェクトルールの標準インターフェースとして AGENTS.md (agents.md 規格) を採用。
 共通ルール (harness/rules) はグローバル指示ファイル経由で全 AI に配布され、
@@ -234,17 +287,14 @@ bootstrap 完了後の 手動作業は2つだけ。
 | コマンド | 用途 |
 | ---- | ---- |
 | `make help` | ターゲット一覧を表示 (make 引数なしでも同じ) |
-| `make bootstrap` | セットアップ (冪等 / brew, AI CLI, stow, harness, doctor 自動実行) |
-| `make doctor` | 環境診断 (CLI / symlink / Harness / APIキー / git 設定) |
-| `make validate` | 品質ゲート (check → test → harness → doctor --harness-only) |
+| `make bootstrap` | セットアップ (冪等 / brew, AI CLI, stow, doctor 自動実行) |
+| `make doctor` | 環境診断 (CLI / symlink / APIキー / git 設定) |
+| `make validate` | 品質ゲート (check → test) |
 | `make check` | 静的検査 (shellcheck / shfmt -d / markdownlint / yamllint) |
 | `make test` | ユニットテスト (Golden / Parser / Pipeline) |
 | `make format` | shfmt でスクリプトを整形 |
 | `make lint` | shellcheck のみ (check の部分集合) |
-| `make harness` | Harness を Artifacts まで生成 (AI へは配置しない) |
-| `make harness-diff` | Artifacts と配置先の差分表示 (apply 前の確認 / `No changes` 表示つき) |
-| `make harness-apply` | Artifacts を各 AI へ反映 (生成 + 配置) |
-| `make update` | dotfiles とツールチェーンを更新 (git pull + brew upgrade + harness) |
+| `make update` | dotfiles とツールチェーンを更新 (git pull + brew upgrade) |
 | `make backup` | 管理対象ファイルのスナップショット |
 | `make restore` / `make rollback` | 最新バックアップから復元 (確認プロンプトつき) |
 | `make link` / `make unlink` | stow パッケージのリンク / 解除 |
@@ -338,7 +388,14 @@ iTerm2 のプロファイル (公式の設定フォルダ機能を使用)。
 - **リンク先がおかしい** — `make doctor` の Stow セクションで
     「リンク先が想定と異なります」を確認。`make unlink && make link` で張り直せる
 
-### Harness
+### QUANTUM
+
+- **KN が毎回スキップされる** — `/quantum doctor` で agy の有無と台帳の確認日を確認する。
+    台帳が未記入・90日超だと外部送信しない仕様
+- **指示が反映されない** — `ls -l ~/.claude/CLAUDE.md` が quantum-harness を指しているか確認し、
+    違えば `./install.sh` を再実行する
+
+### Harness (旧構成)
 
 - **manifest を壊した** — `make validate` の yamllint が即座に検出する。
     `git diff harness/manifest.yaml` で差分を確認して復元

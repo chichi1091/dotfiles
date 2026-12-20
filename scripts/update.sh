@@ -8,7 +8,6 @@
 #   1. git pull (未プッシュのコミットやオフラインでも継続)
 #   2. brew update / upgrade (AI CLI を含む / --no-brew でスキップ)
 #   3. brew bundle (Brewfile があれば追加されたものを導入)
-#   4. Harness の再生成と各AIへの反映
 #   完了後: Update Complete 表示 + doctor による診断
 #
 # 備考: Homebrew 以外で導入した Claude Code (native install) は
@@ -26,7 +25,7 @@ NO_BREW=0
 [ "${1:-}" = "--no-brew" ] && NO_BREW=1
 
 # --- 1. リポジトリ更新 ----------------------------------------
-log_step "1/4 リポジトリ更新"
+log_step "1/3 リポジトリ更新"
 if git -C "$REPO_DIR" pull --ff-only; then
   log_success "リポジトリを更新しました"
 else
@@ -34,7 +33,7 @@ else
 fi
 
 # --- 2. Homebrew ----------------------------------------------
-log_step "2/4 Homebrew"
+log_step "2/3 Homebrew"
 if [ "$NO_BREW" -eq 1 ]; then
   log_info "--no-brew のためスキップしました"
 elif cmd_exists brew; then
@@ -47,7 +46,7 @@ else
 fi
 
 # --- 3. Brewfile ----------------------------------------------
-log_step "3/4 Brewfile"
+log_step "3/3 Brewfile"
 if [ "$NO_BREW" -eq 0 ] && cmd_exists brew && [ -f "$REPO_DIR/Brewfile" ]; then
   brew bundle --file "$REPO_DIR/Brewfile"
   log_success "brew bundle 完了"
@@ -55,9 +54,7 @@ else
   log_info "Brewfile の適用はスキップしました"
 fi
 
-# --- 4. Harness 再生成 ----------------------------------------
-log_step "4/4 Harness 再生成"
-"$SCRIPT_DIR/harness-sync.sh" --apply
+# Harness は廃止 (後継: quantum-harness / ~/.claude)。再生成は行わない。
 
 # --- 完了 ------------------------------------------------------
 log_banner "Update Complete"

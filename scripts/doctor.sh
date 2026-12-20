@@ -261,10 +261,8 @@ check_git() {
 }
 
 # --- 実行 ------------------------------------------------------
-check_harness
-check_pipeline
-check_artifacts
-
+# Harness は廃止 (後継: quantum-harness)。check_harness / check_pipeline /
+# check_artifacts は参照用に残すが実行しない。--harness-only は互換のため受け付ける。
 if [ "$HARNESS_ONLY" -eq 0 ]; then
   check_cli
   check_stow
