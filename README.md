@@ -10,10 +10,16 @@ cd ~/projects/dotfiles
 make bootstrap      # これだけでセットアップ完了 + 診断まで自動実行
 ```
 
+> [!NOTE]
+> **Harness は廃止しました。** bootstrap / update からの自動配布 (`harness-sync --apply`) と
+> `make harness*` ターゲットは削除済みです。後継は別リポジトリ **quantum-harness**
+> (Claude Code の `~/.claude/` に Markdown を置くだけで動く自律開発システム QUANTUM) です。
+> 以下の Harness に関する記述は参照用に残しています。
+
 | 項目 | 状態 |
 | ---- | ---- |
 | Harness パイプライン | Harness → Renderer → Artifacts → Adapter → Target AI |
-| 品質ゲート | `make validate` = check (4種の静的検査) + test (26アサート) + harness + doctor |
+| 品質ゲート | `make validate` = check (4種の静的検査) + test |
 | E2E 検証 | クリーン clone → bootstrap → doctor の全工程で検証済み |
 | 冪等性 | bootstrap / link / harness-apply は何度実行しても安全 |
 | セキュリティ | APIキー・OAuthトークンは Git 管理外 (`~/.env` / Keychain) |

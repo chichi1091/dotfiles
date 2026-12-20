@@ -8,13 +8,11 @@
 #   3. Oh My Zsh の導入 (.zshrc が参照するため / git clone のみ)
 #   4. 既存ファイルの退避 + stow によるリンク
 #   5. ~/.env の生成 (.env.example から / 値は空)
-#   6. Harness の生成と各AIへの反映
 #   完了後: Bootstrap Complete 表示 + doctor による診断
 #
 # 冪等性: 何度実行しても同じ状態になる
 #   - 導入済みのものはスキップ
 #   - stow 前に既存実ファイルは ~/dotfiles-backup/ へ退避
-#   - Harness 生成物は内容比較により変更時のみ配置
 # ============================================================
 set -eu
 
@@ -32,7 +30,7 @@ log_step "dotfiles bootstrap"
 log_info "リポジトリ: $REPO_DIR"
 
 # --- 1. Homebrew ----------------------------------------------
-log_step "1/7 Homebrew"
+log_step "1/6 Homebrew"
 
 ensure_homebrew() {
   if cmd_exists brew; then
@@ -62,7 +60,7 @@ ensure_homebrew() {
 ensure_homebrew
 
 # --- 2. Brewfile ----------------------------------------------
-log_step "2/7 Brewfile"
+log_step "2/6 Brewfile"
 if [ -f "$REPO_DIR/Brewfile" ]; then
   log_info "brew bundle を実行します"
   # --no-upgrade: 不足分のみ導入する (既存の更新は make update が担う)
@@ -74,7 +72,7 @@ else
 fi
 
 # --- 3. AI CLI フォールバック ---------------------------------
-log_step "3/7 AI CLI フォールバック"
+log_step "3/6 AI CLI フォールバック"
 # brew で導入できなかった AI CLI を公式インストーラで導入する
 # (すべて導入済みなら何もしない / 冪等)
 if ! ai_install_fallbacks; then
@@ -82,7 +80,7 @@ if ! ai_install_fallbacks; then
 fi
 
 # --- 4. Oh My Zsh ---------------------------------------------
-log_step "4/7 Oh My Zsh"
+log_step "4/6 Oh My Zsh"
 if [ -d "$HOME/.oh-my-zsh" ]; then
   log_success "Oh My Zsh: 導入済み"
 else
@@ -94,7 +92,7 @@ else
 fi
 
 # --- 4. stow ---------------------------------------------------
-log_step "5/7 Stow"
+log_step "5/6 Stow"
 if ! cmd_exists stow; then
   log_info "stow をインストールします"
   brew install stow
@@ -103,12 +101,10 @@ stow_prepare
 stow_apply
 
 # --- 5. 環境変数テンプレート -----------------------------------
-log_step "6/7 環境変数テンプレート"
+log_step "6/6 環境変数テンプレート"
 ensure_env_file
 
-# --- 6. Harness ------------------------------------------------
-log_step "7/7 Harness"
-"$SCRIPT_DIR/harness-sync.sh" --apply
+# Harness は廃止 (後継: quantum-harness / ~/.claude)。自動配布は行わない。
 
 # --- 完了 ------------------------------------------------------
 log_banner "Bootstrap Complete"

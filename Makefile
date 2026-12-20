@@ -86,28 +86,15 @@ test: ## ユニットテスト (Golden / Parser / Pipeline)
 	@$(SHELL) $(DOTFILES_DIR)/tests/run_tests.sh
 
 .PHONY: validate
-validate: check test harness ## 品質ゲート (check -> test -> harness -> doctor)
-	@$(SHELL) $(DOTFILES_DIR)/scripts/doctor.sh --harness-only
+validate: check test ## 品質ゲート (check -> test)
 	@echo "validate: 全ゲート合格"
 
-.PHONY: harness
-harness: ## Harness を Artifacts まで生成する (AI へは配置しない)
-	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh
-
-.PHONY: harness-apply
-harness-apply: ## Artifacts を各AIへ反映する (生成 + 配置)
-	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --apply
-
-.PHONY: harness-diff
-harness-diff: ## Artifacts と配置先の差分を表示する (apply 前の確認)
-	@$(SHELL) $(DOTFILES_DIR)/scripts/harness-sync.sh --diff
-
 .PHONY: doctor
-doctor: ## 環境診断を実行する (--harness-only は scripts/doctor.sh 直実行)
+doctor: ## 環境診断を実行する
 	@$(SHELL) $(DOTFILES_DIR)/scripts/doctor.sh
 
 .PHONY: bootstrap
-bootstrap: ## セットアップを実行する (冪等 / brew, stow, harness, doctor)
+bootstrap: ## セットアップを実行する (冪等 / brew, stow, doctor)
 	@$(SHELL) $(DOTFILES_DIR)/scripts/bootstrap.sh
 
 .PHONY: gui
