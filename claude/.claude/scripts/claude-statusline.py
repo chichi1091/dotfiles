@@ -15,6 +15,7 @@ Claude Code はこのスクリプトを起動し、statusLine 情報の JSON を
 import sys
 import json
 import time
+import subprocess
 from pathlib import Path
 
 # ANSI 256色（ターミナルのテーマに馴染む落ち着いた色合い）
@@ -25,6 +26,7 @@ C = {
     "red":     "\033[38;5;203m",
     "gray":    "\033[38;5;245m",
     "magenta": "\033[38;5;205m",
+    "cyan":    "\033[38;5;80m",
 }
 
 
@@ -109,6 +111,67 @@ def context_pct(ctx):
     return None
 
 
+def _git(cwd, *args, strip=True):
+    """cwd で git を実行して stdout を返す。失敗・タイムアウト・空出力なら None。"""
+    try:
+        r = subprocess.run(
+            ["git", "--no-optional-locks", "-C", str(cwd), *args],
+            capture_output=True, text=True, timeout=1,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0 or not r.stdout.strip():
+        return None
+    return r.stdout.strip() if strip else r.stdout
+
+
+def git_branch(cwd):
+    """cwd の git ブランチ名を返す。detached HEAD なら短縮 SHA、git 管理外なら None。"""
+    branch = _git(cwd, "symbolic-ref", "--short", "-q", "HEAD")
+    if branch:
+        return branch
+    sha = _git(cwd, "rev-parse", "--short", "HEAD")
+    return f"({sha})" if sha else None
+
+
+def git_changes(cwd):
+    """未コミットの変更数を (staged, unstaged, untracked) で返す。取得できなければ None。
+
+    git status --porcelain の各行は "XY path"。X=ステージ済みの状態、Y=作業ツリーの状態、
+    "??" は未追跡。1ファイルがステージ済みかつ未ステージ（X と Y の両方）なら両方に数える。
+    """
+    out = _git(cwd, "status", "--porcelain", strip=False)
+    if out is None:
+        return (0, 0, 0)  # 変更なし（出力が空）も None になるので 0 扱い
+    staged = unstaged = untracked = 0
+    for line in out.splitlines():
+        if len(line) < 2:
+            continue
+        x, y = line[0], line[1]
+        if x == "?" and y == "?":
+            untracked += 1
+            continue
+        if x not in " ?!":
+            staged += 1
+        if y not in " ?!":
+            unstaged += 1
+    return (staged, unstaged, untracked)
+
+
+def render_changes(staged, unstaged, untracked):
+    """変更数を表示用に整形する。0 の項目は省き、すべて 0 なら '✓'。"""
+    items = []
+    if staged:
+        items.append(f"{C['green']}+{staged}")
+    if unstaged:
+        items.append(f"{C['yellow']}~{unstaged}")
+    if untracked:
+        items.append(f"{C['gray']}?{untracked}")
+    if not items:
+        return f"{C['green']}✓{C['reset']}"
+    return " ".join(items) + C["reset"]
+
+
 # ============================== メイン ==============================
 def main():
     try:
@@ -143,6 +206,10 @@ def main():
     if cwd:
         short = str(cwd).replace(str(Path.home()), "~")
         parts.append(f"{C['gray']}📁 {short}{C['reset']}")
+        branch = git_branch(cwd)
+        if branch:
+            changes = render_changes(*git_changes(cwd))
+            parts.append(f"{C['cyan']}⎇ {branch}{C['reset']} {changes}")
 
     sys.stdout.write(" | ".join(parts))
 
