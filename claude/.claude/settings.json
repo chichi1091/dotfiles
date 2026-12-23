@@ -1,7 +1,7 @@
 {
   "statusLine": {
     "type": "command",
-    "command": "python3 ~/.claude/scripts/zai-statusline.py"
+    "command": "python3 ~/.claude/scripts/claude-statusline.py"
   },
   "enabledPlugins": {
     "github@claude-plugins-official": true,
